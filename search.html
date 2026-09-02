@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watatube - 検索</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header></header>
+    <aside></aside>
+    <main>
+        <h1 id="search-title" style="font-size: 24px; margin-bottom: 24px;">検索結果</h1>
+        <div id="special-video-container"
+            style="display: none; position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; margin-bottom: 24px;">
+            <iframe
+                src="https://player.vimeo.com/video/1223327359?title=0&amp;byline=0&amp;portrait=0&amp;badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479"
+                style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" frameborder="0"
+                allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                title="YTDown.com_YouTube_Media_JPL5K8YGdGc_001_1080p"></iframe>
+        </div>
+        <div id="video-grid" class="video-grid"></div>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const query = params.get('q');
+
+        async function loadSearch() {
+            if (!query) return;
+            document.getElementById('search-title').textContent = `「${query}」の検索結果`;
+            document.getElementById('search-input').value = query; // Fill input
+
+            // 「ネオチューバー」で検索した時だけ特別動画を表示
+            if (query.includes('ネオチューバー')) {
+                document.getElementById('special-video-container').style.display = 'block';
+            } else {
+                document.getElementById('special-video-container').style.display = 'none';
+            }
+
+            app.showLoading();
+            try {
+                const data = await app.fetchJson(`/search?q=${encodeURIComponent(query)}&filter=all`);
+                const items = data.items.filter(i => i.type === 'video');
+                const grid = document.getElementById('video-grid');
+                if (items.length === 0) {
+                    grid.innerHTML = '<div style="padding: 24px; color: #aaa;">動画が見つかりませんでした。</div>';
+                } else {
+                    items.forEach(video => {
+                        grid.appendChild(app.createVideoCard(video));
+                    });
+                }
+            } catch (e) {
+                document.getElementById('video-grid').innerHTML = '<div style="padding: 24px; color: red;">検索結果の取得に失敗しました。</div>';
+            } finally {
+                app.hideLoading();
+            }
+        }
+        loadSearch();
+    </script>
+</body>
+
+</html>

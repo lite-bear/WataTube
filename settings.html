@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watatube - 設定</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header></header>
+    <aside></aside>
+    <main>
+        <h1 style="font-size: 24px; margin-bottom: 24px;">プロキシ設定</h1>
+
+        <div class="settings-section">
+            <h2 style="margin-top: 0;">自動サーバー選択</h2>
+            <p style="color: #aaa; margin-bottom: 16px;">最も高速なサーバーを自動的に検出して設定します。</p>
+            <button class="btn btn-secondary" onclick="runAutoTest()" id="auto-btn">🚀 自動検出を開始</button>
+        </div>
+
+        <div class="settings-section">
+            <h2 style="margin-top: 0;">現在のサーバー</h2>
+            <div id="current-instance" style="font-family: monospace; color: #4ade80; font-size: 18px;"></div>
+        </div>
+
+        <div class="settings-section">
+            <h2 style="margin-top: 0;">サーバーリスト (手動選択)</h2>
+            <div id="instance-list"></div>
+        </div>
+
+        <div class="settings-section">
+            <h2 style="margin-top: 0;">カスタムサーバー</h2>
+            <div style="display: flex; gap: 8px;">
+                <input type="text" id="custom-input" placeholder="https://..."
+                    style="flex: 1; padding: 10px; border-radius: 4px; border: 1px solid #333; background: #111; color: white;">
+                <button class="btn btn-primary" onclick="applyCustom()">適用</button>
+            </div>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        function renderCurrent() {
+            document.getElementById('current-instance').textContent = app.apiInstance;
+        }
+
+        function renderList(latencies = {}) {
+            const list = document.getElementById('instance-list');
+            list.innerHTML = '';
+            DEFAULT_INSTANCES.forEach(url => {
+                const div = document.createElement('div');
+                div.className = 'instance-list-item';
+
+                let latencyHtml = '';
+                if (latencies[url] !== undefined) {
+                    const color = latencies[url] === -1 ? 'red' : 'green';
+                    const text = latencies[url] === -1 ? 'Error' : `${latencies[url]}ms`;
+                    latencyHtml = `<span style="color: ${color}; font-weight: bold; font-size: 12px; margin-right: 12px;">${text}</span>`;
+                }
+
+                div.innerHTML = `
+                    <span style="font-family: monospace;">${url}</span>
+                    <div style="display: flex; align-items: center;">
+                        ${latencyHtml}
+                        <button class="btn btn-primary" style="padding: 4px 12px; font-size: 12px;" onclick="selectInstance('${url}')">
+                            ${app.apiInstance === url ? '接続中' : '選択'}
+                        </button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function selectInstance(url) {
+            app.setInstance(url);
+            renderCurrent();
+            renderList();
+            alert(`サーバーを ${url} に変更しました`);
+        }
+
+        function applyCustom() {
+            const url = document.getElementById('custom-input').value;
+            if (url) selectInstance(url);
+        }
+
+        async function runAutoTest() {
+            const btn = document.getElementById('auto-btn');
+            btn.disabled = true;
+            btn.textContent = '測定中...';
+
+            const latencies = {};
+            let bestUrl = '';
+            let minLatency = Infinity;
+
+            for (const url of DEFAULT_INSTANCES) {
+                try {
+                    const start = performance.now();
+                    const controller = new AbortController();
+                    const id = setTimeout(() => controller.abort(), 2000);
+
+                    const res = await fetch(`${url}/trending?region=JP`, { method: 'HEAD', signal: controller.signal });
+                    clearTimeout(id);
+
+                    const time = Math.round(performance.now() - start);
+                    latencies[url] = time;
+
+                    if (res.ok && time < minLatency) {
+                        minLatency = time;
+                        bestUrl = url;
+                    }
+                } catch (e) {
+                    latencies[url] = -1;
+                }
+                renderList(latencies);
+            }
+
+            btn.disabled = false;
+            btn.textContent = '🚀 自動検出を開始';
+
+            if (bestUrl) {
+                selectInstance(bestUrl);
+                alert(`最適なサーバー (${bestUrl}, ${minLatency}ms) を自動適用しました`);
+            } else {
+                alert('利用可能なサーバーが見つかりませんでした');
+            }
+        }
+
+        renderCurrent();
+        renderList();
+    </script>
+</body>
+
+</html>

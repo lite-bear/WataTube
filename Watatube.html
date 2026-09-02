@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watatube - Portable</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        :root {
+            --background: #0a0a0a;
+            --foreground: #f0f0f0;
+            --primary: #ff3b3b;
+            --secondary: #1e1e1e;
+            --accent: #5eaeff;
+            --card-bg: #161616;
+            --hover-bg: #2a2a2a;
+            --border: #252525;
+            --gradient-primary: linear-gradient(135deg, #ff3b3b, #ff8c42);
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+            --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.5);
+            --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.6);
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            color: var(--foreground);
+            background: var(--background);
+            font-family: 'Inter', Arial, Helvetica, sans-serif;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* HEADER */
+        header {
+            height: 60px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 10, 10, 0.85);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 21px;
+            font-weight: 700;
+            color: white;
+            text-decoration: none;
+            letter-spacing: -0.5px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .logo span {
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 0 8px rgba(255, 59, 59, 0.5));
+        }
+
+        .search-bar {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 40px;
+            overflow: hidden;
+            max-width: 560px;
+            width: 100%;
+            margin: 0 16px;
+            transition: var(--transition);
+        }
+
+        .search-bar:focus-within {
+            border-color: rgba(94, 174, 255, 0.5);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 3px rgba(94, 174, 255, 0.12);
+        }
+
+        .search-bar input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 10px 18px;
+            color: white;
+            font-size: 15px;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .search-bar input::placeholder {
+            color: rgba(255, 255, 255, 0.35);
+        }
+
+        .search-bar button {
+            background: var(--hover-bg);
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            color: rgba(255, 255, 255, 0.5);
+            border-left: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 16px;
+            transition: var(--transition);
+        }
+
+        .search-bar button:hover {
+            background: rgba(94, 174, 255, 0.2);
+            color: white;
+        }
+
+        /* SIDEBAR */
+        aside {
+            width: 230px;
+            position: fixed;
+            top: 60px;
+            left: 0;
+            bottom: 0;
+            background: rgba(12, 12, 12, 0.95);
+            overflow-y: auto;
+            padding: 16px 12px;
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        aside a {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 11px 14px;
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-bottom: 2px;
+        }
+
+        aside a:hover {
+            background: rgba(255, 255, 255, 0.07);
+            color: white;
+        }
+
+        aside a.active {
+            background: rgba(255, 59, 59, 0.12);
+            color: #ff6b6b;
+            font-weight: 600;
+        }
+
+        /* MAIN */
+        main {
+            margin-top: 60px;
+            margin-left: 230px;
+            padding: 28px;
+            min-height: calc(100vh - 60px);
+        }
+
+        /* GRID */
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 22px;
+        }
+
+        /* VIEWS */
+        .view-section {
+            display: none;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        /* VIDEO CARD */
+        .video-card {
+            text-decoration: none;
+            color: white;
+            display: block;
+            border-radius: var(--radius-md);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .video-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .video-card:hover .video-thumbnail {
+            box-shadow: var(--shadow-card);
+        }
+
+        .video-thumbnail {
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 16/9;
+            background: #111;
+            transition: var(--transition);
+        }
+
+        .video-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+        .video-card:hover .video-thumbnail img {
+            transform: scale(1.04);
+        }
+
+        .video-duration {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(4px);
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        .video-info {
+            display: flex;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .video-avatar {
+            width: 36px;
+            height: 36px;
+            min-width: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #333, #555);
+            overflow: hidden;
+        }
+
+        .video-details {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow: hidden;
+        }
+
+        .video-title {
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .video-meta {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.45);
+            line-height: 1.5;
+        }
+
+        /* BUTTONS */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            font-family: inherit;
+            transition: var(--transition);
+        }
+
+        .btn-primary {
+            background: white;
+            color: black;
+        }
+
+        .btn-primary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: var(--hover-bg);
+        }
+
+        /* WATCH PAGE */
+        .watch-container {
+            display: flex;
+            gap: 28px;
+        }
+
+        .player-column {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .related-column {
+            width: 380px;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 1100px) {
+            .watch-container {
+                flex-direction: column;
+            }
+
+            .related-column {
+                width: 100%;
+            }
+        }
+
+        video {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #000;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+        }
+
+        .related-card {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            text-decoration: none;
+            color: white;
+            border-radius: var(--radius-sm);
+            padding: 6px;
+            transition: var(--transition);
+        }
+
+        .related-card:hover {
+            background: var(--hover-bg);
+        }
+
+        .related-thumbnail {
+            width: 160px;
+            min-width: 160px;
+            aspect-ratio: 16/9;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .related-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .related-info h4 {
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.3;
+            margin-bottom: 4px;
+        }
+
+        /* SPINNER */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+
+        .spinner {
+            width: 44px;
+            height: 44px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            box-shadow: 0 0 20px rgba(255, 59, 59, 0.3);
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* SETTINGS */
+        .settings-section {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .instance-list-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: var(--radius-sm);
+            margin-bottom: 8px;
+            align-items: center;
+            transition: var(--transition);
+        }
+
+        .instance-list-item:hover {
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        @media (max-width: 768px) {
+            aside {
+                transform: translateX(-100%);
+                transition: transform 0.3s;
+                z-index: 99;
+            }
+
+            aside.open {
+                transform: translateX(0);
+            }
+
+            main {
+                margin-left: 0;
+                padding: 20px 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo" onclick="app.navigate('home')">
+            <span>▶</span> Watatube
+        </div>
+        <form id="search-form" class="search-bar">
+            <input type="text" id="search-input" placeholder="検索またはYouTube URLを入力">
+            <button type="submit">🔍</button>
+        </form>
+        <div style="display: flex; gap: 16px; align-items: center;">
+            <a onclick="app.navigate('settings')" style="text-decoration: none; color: white; cursor: pointer;">🛡️</a>
+        </div>
+    </header>
+
+    <aside>
+        <nav>
+            <a onclick="app.navigate('home')" id="nav-home"><span>🏠</span> ホーム</a>
+            <a onclick="app.navigate('settings')" id="nav-settings"><span>🛡️</span> 設定</a>
+        </nav>
+    </aside>
+
+    <main>
+        <!-- HOME VIEW -->
+        <div id="view-home" class="view-section">
+            <h1 style="font-size: 24px; margin-bottom: 24px;">急上昇 (JP)</h1>
+            <div style="margin-bottom: 32px;">
+                <div
+                    style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; background: black;">
+                    <iframe
+                        src="https://player.vimeo.com/video/1223327359?title=0&amp;byline=0&amp;portrait=0&amp;badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479"
+                        style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" frameborder="0"
+                        allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        title="YTDown.com_YouTube_Media_JPL5K8YGdGc_001_1080p"></iframe>
+                </div>
+                <h2 style="font-size: 20px; font-weight: bold; margin-top: 12px; margin-bottom: 0;">ドパガキに制作委託したリスニングテスト。
+                </h2>
+            </div>
+            <div id="home-grid" class="video-grid"></div>
+        </div>
+
+        <!-- WATCH VIEW -->
+        <div id="view-watch" class="view-section">
+            <div class="watch-container">
+                <div class="player-column">
+                    <div id="player-container">
+                        <video id="player" controls autoplay></video>
+                    </div>
+                    <div id="video-details" style="margin-top: 16px;">
+                        <h1 id="video-title" style="font-size: 20px; font-weight: bold; margin-bottom: 8px;"></h1>
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding-bottom: 16px;">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <div id="uploader-avatar" class="video-avatar" style="width: 48px; height: 48px;"></div>
+                                <div>
+                                    <div id="uploader-name" style="font-weight: bold;"></div>
+                                    <div id="sub-count" style="font-size: 12px; color: #aaa;"></div>
+                                </div>
+                            </div>
+                            <div id="like-count"
+                                style="background: #272727; padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: bold;">
+                            </div>
+                        </div>
+                        <div id="description"
+                            style="background: #272727; padding: 12px; border-radius: 12px; margin-top: 16px; white-space: pre-wrap; font-size: 14px; color: #eee;">
+                        </div>
+                    </div>
+                </div>
+                <div class="related-column" id="related-videos"></div>
+            </div>
+        </div>
+
+        <!-- SEARCH VIEW -->
+        <div id="view-search" class="view-section">
+            <h1 id="search-title" style="font-size: 24px; margin-bottom: 24px;">検索結果</h1>
+            <div id="watatube-special-video" style="display: none; margin-bottom: 32px;">
+                <div
+                    style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; background: black;">
+                    <iframe
+                        src="https://player.vimeo.com/video/1223327359?title=0&amp;byline=0&amp;portrait=0&amp;badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479"
+                        style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" frameborder="0"
+                        allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        title="YTDown.com_YouTube_Media_JPL5K8YGdGc_001_1080p"></iframe>
+                </div>
+                <h2 style="font-size: 20px; font-weight: bold; margin-top: 12px; margin-bottom: 0;">ドパガキに制作委託したリスニングテスト。
+                </h2>
+            </div>
+            <div id="search-grid" class="video-grid"></div>
+        </div>
+
+        <!-- CHANNEL VIEW -->
+        <div id="view-channel" class="view-section">
+            <div id="channel-header"
+                style="text-align: center; margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--border);">
+                <img id="channel-banner"
+                    style="width: 100%; height: 160px; object-fit: cover; border-radius: 12px; margin-bottom: 16px; background: #333;"
+                    src="">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+                    <img id="channel-avatar"
+                        style="width: 80px; height: 80px; border-radius: 50%; border: 2px solid var(--background);"
+                        src="">
+                    <h1 id="channel-name" style="margin: 0; font-size: 24px;"></h1>
+                    <div id="channel-subscribers" style="color: #aaa; font-size: 14px;"></div>
+                    <div id="channel-description"
+                        style="max-width: 600px; color: #ccc; font-size: 14px; margin-top: 8px; white-space: pre-wrap;">
+                    </div>
+                </div>
+            </div>
+            <h2 style="font-size: 20px; margin-bottom: 16px;">動画</h2>
+            <div id="channel-grid" class="video-grid"></div>
+        </div>
+
+        <!-- SETTINGS VIEW -->
+        <div id="view-settings" class="view-section">
+            <h1 style="font-size: 24px; margin-bottom: 24px;">プロキシ設定</h1>
+
+            <div class="settings-section">
+                <h2 style="margin-top: 0;">自動サーバー選択</h2>
+                <p style="color: #aaa; margin-bottom: 16px;">最も高速なサーバーを自動的に検出して設定します。</p>
+                <button class="btn btn-secondary" onclick="app.runAutoTest()" id="auto-btn">🚀 自動検出を開始</button>
+            </div>
+
+            <div class="settings-section">
+                <h2 style="margin-top: 0;">現在のサーバー</h2>
+                <div id="current-instance" style="font-family: monospace; color: #4ade80; font-size: 18px;"></div>
+            </div>
+
+            <div class="settings-section">
+                <h2 style="margin-top: 0;">サーバーリスト (手動選択)</h2>
+                <div id="instance-list"></div>
+            </div>
+
+            <div class="settings-section">
+                <h2 style="margin-top: 0;">カスタムサーバー</h2>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="custom-input" placeholder="https://..."
+                        style="flex: 1; padding: 10px; border-radius: 4px; border: 1px solid #333; background: #111; color: white;">
+                    <button class="btn btn-primary" onclick="app.applyCustom()">適用</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="loading" class="loading-overlay" style="display: none;">
+        <div class="spinner"></div>
+    </div>
+
+    <script>
+        const DEFAULT_INSTANCES = [
+            'https://pipedapi.kavin.rocks',
+            'https://api.piped.privacy.com.de',
+            'https://pipedapi.moomoo.me',
+            'https://pipedapi.smnz.de',
+            'https://pipedapi.adminforge.de',
+            'https://pipedapi.kavin.rocks'
+        ];
+
+        class WatatubeApp {
+            constructor() {
+                this.apiInstance = localStorage.getItem('watatube_instance') || DEFAULT_INSTANCES[0];
+                this.currentView = 'home';
+
+                // Initialize Router
+                window.addEventListener('hashchange', () => this.handleRoute());
+
+                this.init();
+            }
+
+            init() {
+                document.getElementById('search-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const query = document.getElementById('search-input').value.trim();
+                    if (!query) return;
+
+                    const videoId = this.extractVideoId(query);
+                    if (videoId) {
+                        this.navigate('watch', { id: videoId });
+                    } else {
+                        this.navigate('search', { q: query });
+                    }
+                });
+
+                // Keep initial render
+                this.handleRoute();
+                this.renderSettings(); // Pre-render settings
+            }
+
+            extractVideoId(input) {
+                const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+                const match = input.match(regExp);
+                return (match && match[2].length === 11) ? match[2] : null;
+            }
+
+            navigate(view, params = {}) {
+                const searchParams = new URLSearchParams(params);
+                window.location.hash = `${view}?${searchParams.toString()}`;
+            }
+
+            handleRoute() {
+                const hash = window.location.hash.substring(1) || 'home';
+                const [view, queryString] = hash.split('?');
+                const params = new URLSearchParams(queryString);
+
+                this.currentView = view;
+
+                // Update UI active state
+                document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+                document.getElementById(`view-${view}`).classList.add('active');
+
+                document.querySelectorAll('aside a').forEach(el => el.classList.remove('active'));
+                if (view === 'home') document.getElementById('nav-home').classList.add('active');
+                if (view === 'settings') document.getElementById('nav-settings').classList.add('active');
+
+                // Load Data
+                if (view === 'home') this.loadHome();
+                if (view === 'watch') this.loadWatch(params.get('id'));
+                if (view === 'search') this.loadSearch(params.get('q'));
+                if (view === 'settings') this.renderSettings();
+            }
+
+            async fetchJson(endpoint) {
+                const res = await fetch(`${this.apiInstance}${endpoint}`);
+                if (!res.ok) throw new Error(`API Error: ${res.status}`);
+                return res.json();
+            }
+
+            showLoading() { document.getElementById('loading').style.display = 'flex'; }
+            hideLoading() { document.getElementById('loading').style.display = 'none'; }
+
+            formatDuration(seconds) {
+                const m = Math.floor(seconds / 60);
+                const s = seconds % 60;
+                return `${m}:${s.toString().padStart(2, '0')}`;
+            }
+
+            createVideoCard(video) {
+                const card = document.createElement('a');
+                card.className = 'video-card';
+                card.onclick = () => this.navigate('watch', { id: video.url.split('=')[1] });
+                card.style.cursor = 'pointer';
+
+                card.innerHTML = `
+                    <div class="video-thumbnail">
+                        <img src="${video.thumbnail}" loading="lazy">
+                        <span class="video-duration">${this.formatDuration(video.duration)}</span>
+                    </div>
+                    <div class="video-info">
+                        <div class="video-avatar"></div>
+                        <div class="video-details">
+                            <div class="video-title">${video.title}</div>
+                            <div class="video-meta">
+                                ${video.uploaderName}<br>
+                                ${video.views} views • ${video.uploaded}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return card;
+            }
+
+            // PAGE LOGIC
+            async loadHome() {
+                const grid = document.getElementById('home-grid');
+                if (grid.children.length > 0) return; // Don't reload if already loaded
+
+                this.showLoading();
+                try {
+                    const videos = await this.fetchJson('/trending?region=JP');
+                    grid.innerHTML = '';
+                    videos.forEach(video => grid.appendChild(this.createVideoCard(video)));
+                } catch (e) {
+                    grid.innerHTML = `<div style="padding:20px; color:red">読み込みエラー: ${e.message}. 設定からサーバーを変更してください。</div>`;
+                } finally {
+                    this.hideLoading();
+                }
+            }
+
+            async loadChannel(id) {
+                if (!id) return;
+                this.showLoading();
+                const grid = document.getElementById('channel-grid');
+                grid.innerHTML = '';
+
+                try {
+                    // Normalize ID: handle '@' if needed
+                    // Piped often takes /channel/UC... or /channel/@Handle
+                    const data = await this.fetchJson(`/channel/${id}`);
+
+                    document.getElementById('channel-name').textContent = data.name;
+                    document.getElementById('channel-subscribers').textContent = `${data.subscriberCount} subscribers`;
+                    document.getElementById('channel-description').textContent = data.description || '';
+                    document.getElementById('channel-avatar').src = data.avatarUrl;
+                    document.getElementById('channel-banner').src = data.bannerUrl || '';
+                    if (!data.bannerUrl) document.getElementById('channel-banner').style.display = 'none';
+                    else document.getElementById('channel-banner').style.display = 'block';
+
+                    const videos = data.relatedStreams || []; // Piped structure varies, often relatedStreams holds recent vids
+                    videos.forEach(video => grid.appendChild(this.createVideoCard(video)));
+                } catch (e) {
+                    grid.innerHTML = `<div style="padding:20px; color:red">チャンネル読み込みエラー: ${e.message}</div>`;
+                } finally {
+                    this.hideLoading();
+                }
+            }
+
+            async loadSearch(query) {
+                if (!query) return;
+                document.getElementById('search-title').textContent = `「${query}」の検索結果`;
+                document.getElementById('search-input').value = query;
+
+                const specialVideo = document.getElementById('watatube-special-video');
+                if (specialVideo) {
+                    if (query.includes('ネオチューバー')) {
+                        specialVideo.style.display = 'block';
+                    } else {
+                        specialVideo.style.display = 'none';
+                    }
+                }
+
+                const grid = document.getElementById('search-grid');
+                grid.innerHTML = ''; // Always clear for new search
+
+                this.showLoading();
+                try {
+                    const data = await this.fetchJson(`/search?q=${encodeURIComponent(query)}&filter=all`);
+                    const items = data.items.filter(i => i.type === 'video');
+                    if (items.length === 0) {
+                        grid.innerHTML = '<div style="padding: 24px; color: #aaa;">動画が見つかりませんでした。</div>';
+                    } else {
+                        items.forEach(video => grid.appendChild(this.createVideoCard(video)));
+                    }
+                } catch (e) {
+                    grid.innerHTML = '<div style="padding: 24px; color: red;">検索結果の取得に失敗しました。</div>';
+                } finally {
+                    this.hideLoading();
+                }
+            }
+
+            async loadWatch(id) {
+                if (!id) return;
+                this.showLoading();
+
+                // Stop previous video if playing
+                const player = document.getElementById('player');
+                player.pause();
+                player.src = '';
+
+                try {
+                    const data = await this.fetchJson(`/streams/${id}`);
+
+                    document.getElementById('video-title').textContent = data.title;
+                    document.getElementById('uploader-name').textContent = data.uploaderName;
+                    document.getElementById('sub-count').textContent = `${data.subscriberCount} subscribers`;
+                    document.getElementById('like-count').textContent = `👍 ${data.likes}`;
+                    document.getElementById('description').textContent = data.description;
+                    document.getElementById('uploader-avatar').innerHTML = `<img src="${data.uploaderAvatar}" style="width:100%;height:100%;border-radius:50%;">`;
+
+                    const stream = data.streams.find(s => !s.videoOnly && !s.audioOnly) || data.streams[0];
+                    player.src = stream.url;
+                    player.poster = data.thumbnail;
+                    player.play().catch(e => console.log('Auto-play blocked'));
+
+                    const relatedContainer = document.getElementById('related-videos');
+                    relatedContainer.innerHTML = '';
+                    data.relatedStreams.forEach(video => {
+                        const link = document.createElement('a');
+                        link.className = 'related-card';
+                        link.onclick = () => this.navigate('watch', { id: video.url.split('=')[1] });
+                        link.style.cursor = 'pointer';
+                        link.innerHTML = `
+                            <div class="related-thumbnail">
+                                <img src="${video.thumbnail}">
+                                <span class="video-duration" style="bottom: 4px; right: 4px;">${this.formatDuration(video.duration)}</span>
+                            </div>
+                            <div class="related-info">
+                                <h4>${video.title}</h4>
+                                <div style="font-size: 12px; color: #aaa;">${video.uploaderName}</div>
+                                <div style="font-size: 12px; color: #aaa;">${video.views} views</div>
+                            </div>
+                        `;
+                        relatedContainer.appendChild(link);
+                    });
+
+                } catch (e) {
+                    alert('動画読み込みエラー');
+                } finally {
+                    this.hideLoading();
+                }
+            }
+
+            // SETTINGS LOGIC
+            setInstance(url) {
+                this.apiInstance = url;
+                localStorage.setItem('watatube_instance', url);
+                this.renderSettings();
+                alert(`サーバーを ${url} に変更しました`);
+                // Clear home grid to force reload with new server
+                document.getElementById('home-grid').innerHTML = '';
+            }
+
+            renderSettings(latencies = {}) {
+                document.getElementById('current-instance').textContent = this.apiInstance;
+                const list = document.getElementById('instance-list');
+                list.innerHTML = '';
+
+                DEFAULT_INSTANCES.forEach(url => {
+                    const div = document.createElement('div');
+                    div.className = 'instance-list-item';
+
+                    let latencyHtml = '';
+                    if (latencies[url] !== undefined) {
+                        const color = latencies[url] === -1 ? 'red' : 'green';
+                        const text = latencies[url] === -1 ? 'Error' : `${latencies[url]}ms`;
+                        latencyHtml = `<span style="color: ${color}; font-weight: bold; font-size: 12px; margin-right: 12px;">${text}</span>`;
+                    }
+
+                    div.innerHTML = `
+                        <span style="font-family: monospace;">${url}</span>
+                        <div style="display: flex; align-items: center;">
+                            ${latencyHtml}
+                            <button class="btn btn-primary" style="padding: 4px 12px; font-size: 12px;" onclick="app.setInstance('${url}')">
+                                ${this.apiInstance === url ? '接続中' : '選択'}
+                            </button>
+                        </div>
+                    `;
+                    list.appendChild(div);
+                });
+            }
+
+            applyCustom() {
+                const url = document.getElementById('custom-input').value;
+                if (url) this.setInstance(url);
+            }
+
+            async runAutoTest() {
+                const btn = document.getElementById('auto-btn');
+                btn.disabled = true;
+                btn.textContent = '測定中...';
+
+                const latencies = {};
+                let bestUrl = '';
+                let minLatency = Infinity;
+
+                for (const url of DEFAULT_INSTANCES) {
+                    try {
+                        const start = performance.now();
+                        const controller = new AbortController();
+                        const id = setTimeout(() => controller.abort(), 2000);
+
+                        const res = await fetch(`${url}/trending?region=JP`, { method: 'HEAD', signal: controller.signal });
+                        clearTimeout(id);
+
+                        const time = Math.round(performance.now() - start);
+                        latencies[url] = time;
+
+                        if (res.ok && time < minLatency) {
+                            minLatency = time;
+                            bestUrl = url;
+                        }
+                    } catch (e) {
+                        latencies[url] = -1;
+                    }
+                    this.renderSettings(latencies);
+                }
+
+                btn.disabled = false;
+                btn.textContent = '🚀 自動検出を開始';
+
+                if (bestUrl) {
+                    this.setInstance(bestUrl);
+                    alert(`最適なサーバー (${bestUrl}, ${minLatency}ms) を自動適用しました`);
+                } else {
+                    alert('利用可能なサーバーが見つかりませんでした');
+                }
+            }
+        }
+
+        const app = new WatatubeApp();
+    </script>
+</body>
+
+</html>

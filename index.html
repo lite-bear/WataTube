@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watatube - ホーム</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header></header>
+    <aside></aside>
+    <main>
+        <h1 style="font-size: 24px; margin-bottom: 24px;">急上昇 (JP)</h1>
+        <div id="video-grid" class="video-grid"></div>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        async function loadTrending() {
+            app.showLoading();
+            try {
+                const videos = await app.fetchJson('/trending?region=JP');
+                const grid = document.getElementById('video-grid');
+                videos.forEach(video => {
+                    grid.appendChild(app.createVideoCard(video));
+                });
+            } catch (e) {
+                alert('読み込みに失敗しました: ' + e.message);
+            } finally {
+                app.hideLoading();
+            }
+        }
+        loadTrending();
+    </script>
+</body>
+</html>
